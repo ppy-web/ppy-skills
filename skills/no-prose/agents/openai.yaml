@@ -1,0 +1,5 @@
+interface:
+  display_name: "精简 Agent 规则"
+  short_description: "核对面向 Agent 的说明，用可执行检查代替重复且可机械判断的要求"
+policy:
+  allow_implicit_invocation: false

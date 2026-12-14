@@ -1,0 +1,5 @@
+interface:
+  display_name: "分析改动影响面"
+  short_description: "跟踪代码改动波及的接口、数据和用户路径，验证关键兼容性假设"
+policy:
+  allow_implicit_invocation: false

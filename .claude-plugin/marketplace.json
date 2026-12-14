@@ -1,0 +1,12 @@
+{
+  "name": "ppy-skills",
+  "description": "ppy-web 的 Agent Skills 合集。",
+  "owner": { "name": "ppy-web" },
+  "plugins": [
+    {
+      "name": "ppy-skills",
+      "source": "./",
+      "description": "ppy-web 的 Agent Skills 合集。"
+    }
+  ]
+}

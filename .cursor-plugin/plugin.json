@@ -1,0 +1,9 @@
+{
+  "name": "ppy-skills",
+  "displayName": "ppy-skills",
+  "version": "0.1.0",
+  "description": "面向日常开发、写作与项目协作的 Agent Skills 合集。",
+  "author": { "name": "ppy-web" },
+  "repository": "https://github.com/ppy-web/ppy-skills",
+  "skills": "./skills/"
+}

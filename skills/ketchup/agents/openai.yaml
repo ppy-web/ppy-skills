@@ -1,0 +1,5 @@
+interface:
+  display_name: "汇报当前进度"
+  short_description: "汇总当前任务改了什么、为何这么改，以及验证进展与待决事项"
+policy:
+  allow_implicit_invocation: false

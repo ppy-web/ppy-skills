@@ -1,0 +1,5 @@
+interface:
+  display_name: "用自己的话复述"
+  short_description: "复述用户的目标、交付物和关键限制，指出会改变交付的理解差异"
+policy:
+  allow_implicit_invocation: false
