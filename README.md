@@ -5,7 +5,13 @@
 | Skill | 用途 |
 | --- | --- |
 | [commit-standard](skills/commit-standard/SKILL.md) | 根据当前 Git 变更生成符合 Conventional Commits 格式的中文提交信息。 |
+| [weekly-dev-report](skills/weekly-dev-report/SKILL.md) | 根据 Git 提交、工作区改动和测试记录整理个人开发周报。 |
+| [typescript-code-review](skills/typescript-code-review/SKILL.md) | 审查 TypeScript 类型、异步行为与性能，按影响列出问题和修复建议。 |
 | [photo-to-3d-showcase](skills/photo-to-3d-showcase/SKILL.md) | 根据照片、平面图或草图制作交互式 Three.js 展示页。预览验证需要 `ego-browser`，页面通过 CDN 加载 Three.js。 |
+| [record-browser-gif](skills/record-browser-gif/SKILL.md) | 录制网页操作，或将视频、连续截图转为 GIF。优先用 `ego-browser` 采集，编码需 Python 3、FFmpeg 和 ffprobe。 |
+| [studio-director](skills/studio-director/SKILL.md) | 将文章、小说或创意编排为多角色剧本。可独立生成文本，选用已有音色、保存到录音棚和录制需要 DSH 录音棚工具。 |
+| [dsh-desktop-version](skills/dsh-desktop-version/SKILL.md) | 查询 DSH 桌面端 Windows 和 macOS 各渠道的版本与下载地址，附 PowerShell 下载校验脚本。 |
+| [dsh-official-ui](skills/dsh-official-ui/SKILL.md) | 用 DSH 宿主组件和主题变量开发或评审插件界面，附组件模板和 Node.js 静态检查器。 |
 
 ## 安装
 
@@ -41,7 +47,7 @@ npx --yes skills add ppy-web/ppy-skills --skill commit-standard --skill photo-to
 npx --yes skills add ppy-web/ppy-skills --skill commit-standard -a codex -g --yes
 ```
 
-也可以将 `commit-standard` 换成 `photo-to-3d-showcase`。如果已经克隆仓库，在仓库根目录运行以下命令即可从本地安装。
+将 `commit-standard` 换成表中的任一名称即可单装对应 Skill。如果已经克隆仓库，在仓库根目录运行以下命令即可从本地安装。
 
 ```sh
 npx --yes skills add . --skill commit-standard -a codex -g --yes
@@ -104,3 +110,14 @@ npx --yes skills add ./node_modules/@YOUR_SCOPE/ppy-skills --skill '*' -a codex 
 ```
 
 如果希望随项目依赖管理整包 Skill，在目标项目里运行 `npx --yes skills sync -a codex --yes`，即可同步到项目级共享目录 `.agents/skills/`。
+
+## 来源与许可
+
+下列 Skill 已适配独立安装，许可文件随 Skill 分发。
+
+| Skill | 上游项目 | 许可 |
+| --- | --- | --- |
+| typescript-code-review | [anyproto/anytype-ts](https://github.com/anyproto/anytype-ts/tree/develop/.claude/skills/typescript-code-review) | [Any Source Available License 1.0](skills/typescript-code-review/LICENSE.md) |
+| record-browser-gif | [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) | [MIT](skills/record-browser-gif/LICENSE) |
+| studio-director | [ppy-web/dsh-plugin-xiaomi-mimo-tts](https://github.com/ppy-web/dsh-plugin-xiaomi-mimo-tts) | [MIT](skills/studio-director/LICENSE) |
+| dsh-official-ui | [Aliboder/dsh-component-development](https://github.com/Aliboder/dsh-component-development) | [MIT](skills/dsh-official-ui/LICENSE) |
