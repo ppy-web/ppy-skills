@@ -1,0 +1,4 @@
+interface:
+  display_name: "Commit Standard"
+  short_description: "Generate commit messages in your fixed style"
+  default_prompt: "Use $commit-standard to generate a commit message from the current diff."

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D 模型交互展示</title>
+  <style>
+    :root {
+      --panel-bg: rgba(255, 255, 255, 0.84);
+      --panel-border: rgba(255, 255, 255, 0.65);
+      --panel-shadow: 0 14px 36px rgba(18, 32, 52, 0.16);
+      --text-primary: #1a2433;
+      --text-secondary: #5d6b7d;
+      --accent: #c85d44;
+      --accent-soft: rgba(200, 93, 68, 0.12);
+      --divider: rgba(26, 36, 51, 0.08);
+      --switch-off: #cfd7e3;
+    }
+
+    body.theme-alt {
+      --panel-bg: rgba(30, 26, 36, 0.82);
+      --panel-border: rgba(255, 210, 170, 0.2);
+      --panel-shadow: 0 16px 40px rgba(10, 6, 18, 0.42);
+      --text-primary: #f7efe6;
+      --text-secondary: #c5b6a9;
+      --accent: #f09554;
+      --accent-soft: rgba(240, 149, 84, 0.18);
+      --divider: rgba(255, 232, 210, 0.12);
+      --switch-off: #50465c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #cfe5fb; color: var(--text-primary); user-select: none;
+    }
+
+    #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; cursor: grab; }
+    #canvas-container:active { cursor: grabbing; }
+
+    .title-badge {
+      position: fixed; top: 20px; left: 22px; z-index: 10;
+      display: flex; align-items: center; gap: 12px; padding: 10px 16px;
+      border-radius: 14px; background: var(--panel-bg); border: 1px solid var(--panel-border);
+      box-shadow: var(--panel-shadow); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      transition: background 0.35s ease, border-color 0.35s ease, color 0.35s ease;
+    }
+    .badge-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+    .badge-text h1 { font-size: 15px; font-weight: 700; line-height: 1.25; }
+    .badge-text p { font-size: 11px; color: var(--text-secondary); }
+
+    .control-panel {
+      position: fixed; top: 20px; right: 20px; z-index: 10; width: 248px; padding: 16px;
+      border-radius: 18px; background: var(--panel-bg); border: 1px solid var(--panel-border);
+      box-shadow: var(--panel-shadow); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      transition: background 0.35s ease, border-color 0.35s ease, color 0.35s ease;
+    }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .panel-title { font-size: 14px; font-weight: 700; }
+    .panel-tag { font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 999px; color: var(--accent); background: var(--accent-soft); }
+    .panel-section { display: flex; flex-direction: column; gap: 11px; }
+    .panel-divider { height: 1px; background: var(--divider); margin: 14px 0; }
+    .section-heading { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+
+    .control-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .control-label { display: flex; flex-direction: column; gap: 2px; }
+    .label-main { font-size: 13px; font-weight: 600; }
+    .label-sub { font-size: 11px; color: var(--text-secondary); }
+
+    .switch { position: relative; display: inline-block; width: 42px; height: 24px; flex-shrink: 0; cursor: pointer; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; border-radius: 999px; background: var(--switch-off); transition: background 0.25s ease; }
+    .slider::before {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+      background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22); transition: transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider::before { transform: translateX(18px); }
+
+    .lighting-grid { display: flex; flex-direction: column; gap: 8px; }
+    .lighting-btn {
+      display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 10px;
+      border-radius: 12px; border: 1.5px solid transparent; background: rgba(128, 138, 155, 0.09);
+      color: var(--text-primary); text-align: left; cursor: pointer; transition: all 0.22s ease;
+    }
+    .lighting-btn:hover { background: rgba(128, 138, 155, 0.16); }
+    .lighting-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+    .light-swatch { width: 28px; height: 28px; border-radius: 9px; flex-shrink: 0; }
+    .swatch-day { background: linear-gradient(135deg, #62aef7 0%, #c8e5ff 58%, #fff0c8 100%); }
+    .swatch-sunset { background: linear-gradient(135deg, #4b3d75 0%, #d46b4c 55%, #ffd27d 100%); }
+    .light-meta { display: flex; flex-direction: column; gap: 2px; }
+    .light-meta strong { font-size: 12.5px; font-weight: 600; }
+    .light-meta small { font-size: 10.5px; color: var(--text-secondary); }
+
+    .view-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .view-btn {
+      padding: 7px 6px; border-radius: 9px; border: 1px solid var(--divider);
+      background: rgba(128, 138, 155, 0.08); color: var(--text-primary); font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .view-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .hint-bar {
+      position: fixed; bottom: 18px; left: 22px; z-index: 10; display: flex; align-items: center; gap: 7px;
+      padding: 7px 13px; border-radius: 999px; background: var(--panel-bg); border: 1px solid var(--panel-border);
+      box-shadow: var(--panel-shadow); backdrop-filter: blur(12px); font-size: 11.5px; color: var(--text-secondary);
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container" aria-label="3D 交互展示画布"></div>
+
+  <header class="title-badge">
+    <div class="badge-dot"></div>
+    <div class="badge-text">
+      <h1><!-- TITLE -->3D 实景模型</h1>
+      <p><!-- SUBTITLE -->Interactive 3D Showcase</p>
+    </div>
+  </header>
+
+  <aside class="control-panel" aria-label="场景控制面板">
+    <div class="panel-header">
+      <span class="panel-title">模型控制</span>
+      <span class="panel-tag">3D View</span>
+    </div>
+    <div class="panel-section">
+      <div class="control-row">
+        <div class="control-label">
+          <span class="label-main">自动旋转</span>
+          <span class="label-sub">缓慢环绕欣赏全景</span>
+        </div>
+        <label class="switch" aria-label="切换自动旋转">
+          <input type="checkbox" id="toggle-autorotate" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="control-row">
+        <div class="control-label">
+          <span class="label-main">线框模式</span>
+          <span class="label-sub">查看模型几何结构</span>
+        </div>
+        <label class="switch" aria-label="切换线框模式">
+          <input type="checkbox" id="toggle-wireframe" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+    <div class="panel-divider"></div>
+    <div class="panel-section">
+      <div class="section-heading">灯光氛围</div>
+      <div class="lighting-grid" role="radiogroup" aria-label="选择灯光氛围">
+        <button type="button" class="lighting-btn active" id="btn-light-day" data-lighting="day" aria-pressed="true">
+          <span class="light-swatch swatch-day"></span>
+          <span class="light-meta"><strong>晴空日照</strong><small>通透明亮 · 清晰投影</small></span>
+        </button>
+        <button type="button" class="lighting-btn" id="btn-light-sunset" data-lighting="sunset" aria-pressed="false">
+          <span class="light-swatch swatch-sunset"></span>
+          <span class="light-meta"><strong>暖阳黄昏</strong><small>金色余晖 · 暖光点缀</small></span>
+        </button>
+      </div>
+    </div>
+    <div class="panel-divider"></div>
+    <div class="panel-section">
+      <div class="section-heading">快捷视角</div>
+      <div class="view-grid">
+        <button type="button" class="view-btn active" data-view="photo">参考同款</button>
+        <button type="button" class="view-btn" data-view="front">正面视角</button>
+        <button type="button" class="view-btn" data-view="side">侧面视角</button>
+        <button type="button" class="view-btn" data-view="overview">俯瞰总览</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="hint-bar">
+    <span>左键拖拽旋转</span><span>·</span><span>滚轮缩放</span><span>·</span><span>右键平移</span>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xd8ecff, 0.0018);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 950);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.maxPolarAngle = Math.PI / 2 - 0.035;
+    controls.autoRotateSpeed = 0.85;
+
+    const wireframeMaterials = new Set();
+    const emissiveMaterials = [];
+    const trackMaterial = (mat, hasGlow = false) => {
+      wireframeMaterials.add(mat);
+      if (hasGlow) emissiveMaterials.push(mat);
+      return mat;
+    };
+
+    // Sky dome + infinite studio ground (excluded from wireframeMaterials!)
+    const skyUniforms = {
+      topColor: { value: new THREE.Color(0x468de2) },
+      midColor: { value: new THREE.Color(0x8bc2f5) },
+      bottomColor: { value: new THREE.Color(0xddecfa) }
+    };
+    scene.add(new THREE.Mesh(
+      new THREE.SphereGeometry(460, 32, 24),
+      new THREE.ShaderMaterial({
+        uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false,
+        vertexShader: `varying vec3 vP; void main(){ vP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
+        fragmentShader: `uniform vec3 topColor,midColor,bottomColor; varying vec3 vP; void main(){ float h=normalize(vP).y; vec3 c=mix(bottomColor,midColor,smoothstep(-0.04,0.22,h)); gl_FragColor=vec4(mix(c,topColor,smoothstep(0.18,0.76,h)),1.); }`
+      })
+    ));
+
+    const horizonGroundMat = new THREE.MeshStandardMaterial({ color: 0xd3dde6, roughness: 0.96 });
+    const horizonGround = new THREE.Mesh(new THREE.CircleGeometry(455, 64), horizonGroundMat);
+    horizonGround.rotation.x = -Math.PI / 2;
+    horizonGround.position.y = -0.5;
+    horizonGround.receiveShadow = true;
+    scene.add(horizonGround);
+
+    // Lighting rig
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.25);
+    const hemiLight = new THREE.HemisphereLight(0xbce0ff, 0x9c8e78, 0.78);
+    const sunLight = new THREE.DirectionalLight(0xfff6e5, 2.5);
+    sunLight.position.set(-40, 65, 45);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.bias = -0.0004;
+    sunLight.shadow.normalBias = 0.03;
+    const fillLight = new THREE.DirectionalLight(0xd2e6ff, 0.36);
+    fillLight.position.set(50, 35, -45);
+    scene.add(ambientLight, hemiLight, sunLight, fillLight);
+
+    // === BUILD SUBJECT MODEL HERE inside subjectRoot ===
+    const subjectRoot = new THREE.Group();
+    scene.add(subjectRoot);
+
+    // Lighting presets, camera views, UI bindings & QA hook
+    const LIGHTING_PRESETS = {
+      day: { skyTop: 0x468de2, skyMid: 0x8bc2f5, skyBottom: 0xddecfa, fog: 0xd8ecff, sun: 0xfff6e5, sunI: 2.5, sunPos: [-40, 65, 45], ground: 0xd3dde6, glow: 0.0, altTheme: false },
+      sunset: { skyTop: 0x262d57, skyMid: 0x9e566b, skyBottom: 0xffa654, fog: 0xd98766, sun: 0xff984a, sunI: 2.8, sunPos: [-75, 22, 32], ground: 0x736875, glow: 0.9, altTheme: true }
+    };
+    const CAMERA_VIEWS = {
+      photo: { pos: [-30, 18, 28], target: [0, 2, 0] },
+      front: { pos: [0, 22, 48], target: [0, 2, 0] },
+      side: { pos: [-45, 20, 18], target: [0, 2, 0] },
+      overview: { pos: [0, 65, 1], target: [0, 0, 0] }
+    };
+
+    let currentLighting = 'day';
+    let cameraTransition = null;
+    let loopPaused = false;
+
+    function applyLighting(mode) {
+      const p = LIGHTING_PRESETS[mode];
+      if (!p) return;
+      currentLighting = mode;
+      skyUniforms.topColor.value.setHex(p.skyTop);
+      skyUniforms.midColor.value.setHex(p.skyMid);
+      skyUniforms.bottomColor.value.setHex(p.skyBottom);
+      scene.fog.color.setHex(p.fog);
+      sunLight.color.setHex(p.sun);
+      sunLight.intensity = p.sunI;
+      sunLight.position.set(...p.sunPos);
+      horizonGroundMat.color.setHex(p.ground);
+      emissiveMaterials.forEach((m) => (m.emissiveIntensity = p.glow));
+      renderer.shadowMap.needsUpdate = true;
+      document.body.classList.toggle('theme-alt', p.altTheme);
+      document.querySelectorAll('.lighting-btn').forEach((b) => {
+        const active = b.dataset.lighting === mode;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+    }
+
+    function setCameraView(name, instant = false) {
+      const v = CAMERA_VIEWS[name];
+      if (!v) return;
+      document.querySelectorAll('.view-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
+      if (instant) {
+        cameraTransition = null;
+        camera.position.set(...v.pos);
+        controls.target.set(...v.target);
+        controls.update();
+        renderer.render(scene, camera);
+        return;
+      }
+      cameraTransition = {
+        startPos: camera.position.clone(), endPos: new THREE.Vector3(...v.pos),
+        startTarget: controls.target.clone(), endTarget: new THREE.Vector3(...v.target),
+        startTime: performance.now(), duration: 750
+      };
+    }
+
+    const autoRotateInput = document.getElementById('toggle-autorotate');
+    const wireframeInput = document.getElementById('toggle-wireframe');
+    const setAutoRotate = (v) => { controls.autoRotate = Boolean(v); autoRotateInput.checked = controls.autoRotate; };
+    const setWireframe = (v) => {
+      const flag = Boolean(v);
+      wireframeInput.checked = flag;
+      wireframeMaterials.forEach((m) => (m.wireframe = flag));
+      renderer.shadowMap.needsUpdate = true;
+    };
+
+    autoRotateInput.addEventListener('change', (e) => setAutoRotate(e.target.checked));
+    wireframeInput.addEventListener('change', (e) => setWireframe(e.target.checked));
+    document.querySelectorAll('.lighting-btn').forEach((b) => b.addEventListener('click', () => applyLighting(b.dataset.lighting)));
+    document.querySelectorAll('.view-btn').forEach((b) => b.addEventListener('click', () => setCameraView(b.dataset.view, false)));
+    controls.addEventListener('start', () => { cameraTransition = null; });
+
+    const renderOnce = () => { controls.update(); renderer.render(scene, camera); };
+    window.__showcaseApp = {
+      setView: setCameraView, setLighting: applyLighting, setWireframe, setAutoRotate, renderOnce,
+      setPaused: (p) => { loopPaused = Boolean(p); if (!loopPaused) requestAnimationFrame(animate); },
+      getState: () => ({ lighting: currentLighting, autoRotate: controls.autoRotate, wireframe: wireframeInput.checked })
+    };
+
+    setCameraView('photo', true);
+    applyLighting('day');
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderOnce();
+    });
+
+    function animate(now) {
+      if (loopPaused) return;
+      requestAnimationFrame(animate);
+      if (cameraTransition) {
+        const t = Math.min(1, (now - cameraTransition.startTime) / cameraTransition.duration);
+        const ease = 1 - Math.pow(1 - t, 3);
+        camera.position.lerpVectors(cameraTransition.startPos, cameraTransition.endPos, ease);
+        controls.target.lerpVectors(cameraTransition.startTarget, cameraTransition.endTarget, ease);
+        if (t >= 1) cameraTransition = null;
+      }
+      renderOnce();
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
